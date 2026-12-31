@@ -1,0 +1,48 @@
+name: Motor verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  public:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motor-data
+          path: build/*.csv
+          if-no-files-found: error
+
+  simulink:
+    if: github.event.repository.private == false
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make data
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+          products: Simulink
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: addpath('simulink'); verify_motor(true)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulink-models
+          path: build/*.slx
+          if-no-files-found: error

@@ -1,0 +1,7 @@
+/build/
+*.mex*
+*.slxc
+slprj/
+*.asv
+.DS_Store
+__pycache__/
